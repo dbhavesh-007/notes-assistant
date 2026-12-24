@@ -5,36 +5,77 @@
   body { font-family: 'Segoe UI', sans-serif; background: #f4f4f5; color: #111;
          max-width: 760px; margin: 0 auto; padding: 32px 16px; }
   h1 { margin-bottom: 4px; }
+  h2 { margin-top: 36px; }
   input, textarea, button { font: inherit; padding: 10px; margin: 4px 0; width: 100%;
          box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
   button { background: #111; color: white; cursor: pointer; }
   #status { font-weight: 600; margin-top: 8px; }
+  .match { background: white; border-left: 5px solid #111; border-radius: 8px;
+           padding: 12px 16px; margin: 10px 0; white-space: pre-wrap; }
+  .match small { display: block; color: #555; margin-bottom: 6px; }
 </style>
 
 <h1>Notes Assistant</h1>
-<p>Paste your notes, and we'll split them into chunks.</p>
+<p>Paste your notes, then ask questions about them.</p>
+
+<h2>1. Add notes</h2>
 <input id="title" placeholder="Subject or title, e.g. Operating Systems">
-<textarea id="text" rows="10" placeholder="Paste your notes here"></textarea>
+<textarea id="text" rows="8" placeholder="Paste your notes here"></textarea>
 <button id="add">Add notes</button>
 <p id="status"></p>
 
+<h2>2. Ask a question</h2>
+<input id="question" placeholder="e.g. What is deadlock?">
+<button id="ask">Search my notes</button>
+<div id="answers"></div>
+
 <script>
+  async function post(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return { ok: res.ok, data: await res.json() };
+  }
+
   document.getElementById('add').onclick = async () => {
-    const title = document.getElementById('title').value;
-    const text = document.getElementById('text').value;
     const status = document.getElementById('status');
     try {
-      const res = await fetch('/notes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, text })
+      const { ok, data } = await post('/notes', {
+        title: document.getElementById('title').value,
+        text: document.getElementById('text').value
       });
-      const data = await res.json();
-      status.textContent = res.ok
+      status.textContent = ok
         ? `Added ${data.added} chunks. Total stored: ${data.total}`
         : data.error;
     } catch (err) {
       status.textContent = 'Could not reach the server.';
+    }
+  };
+
+  document.getElementById('ask').onclick = async () => {
+    const box = document.getElementById('answers');
+    box.textContent = '';
+    try {
+      const { ok, data } = await post('/ask', {
+        question: document.getElementById('question').value
+      });
+      if (!ok) { box.textContent = data.error; return; }
+      if (!data.matches.length) {
+        box.textContent = 'No matching notes found. Try different words.';
+        return;
+      }
+      data.matches.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'match';
+        const label = document.createElement('small');
+        label.textContent = `${m.title} (match score ${m.score.toFixed(1)})`;
+        div.append(label, document.createTextNode(m.text));
+        box.appendChild(div);
+      });
+    } catch (err) {
+      box.textContent = 'Could not reach the server.';
     }
   };
 </script>

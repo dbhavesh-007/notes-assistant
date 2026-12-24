@@ -34,5 +34,37 @@ app.post('/notes', (req, res) => {
 app.get('/notes', (req, res) => {
   res.json({ total: chunks.length, chunks });
 });
+const STOP_WORDS = new Set(['the', 'is', 'are', 'was', 'what', 'how', 'why', 'when', 'which',
+  'who', 'does', 'did', 'and', 'for', 'with', 'from', 'that', 'this', 'about', 'explain',
+  'tell', 'give', 'can', 'you', 'between', 'difference']);
 
+function words(text) {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) || [])
+    .filter(w => w.length > 2 && !STOP_WORDS.has(w));
+}
+
+function search(question, limit = 3) {
+  const queryWords = [...new Set(words(question))];
+  return chunks
+    .map(chunk => {
+      const chunkWords = words(chunk.text);
+      let score = 0;
+      for (const q of queryWords) {
+        const hits = chunkWords.filter(w => w === q).length;
+        if (hits) score += 1 + Math.min(hits, 5) * 0.2;
+      }
+      return { ...chunk, score };
+    })
+    .filter(c => c.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}
+
+app.post('/ask', (req, res) => {
+  const { question } = req.body;
+  if (!question || !question.trim()) {
+    return res.status(400).json({ error: 'Please type a question' });
+  }
+  res.json({ matches: search(question) });
+});
 app.listen(3000, () => console.log('http://localhost:3000'));
