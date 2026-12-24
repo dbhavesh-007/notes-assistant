@@ -57,6 +57,7 @@ function search(question, limit = 3) {
     })
     .filter(c => c.score > 0)
     .sort((a, b) => b.score - a.score)
+    .filter((c, i, arr) => c.score >= arr[0].score * 0.4)
     .slice(0, limit);
 }
 
