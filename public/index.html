@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes Assistant</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #f4f4f5; color: #111;
+         max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { margin-bottom: 4px; }
+  input, textarea, button { font: inherit; padding: 10px; margin: 4px 0; width: 100%;
+         box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+  button { background: #111; color: white; cursor: pointer; }
+  #status { font-weight: 600; margin-top: 8px; }
+</style>
+
+<h1>Notes Assistant</h1>
+<p>Paste your notes, and we'll split them into chunks.</p>
+<input id="title" placeholder="Subject or title, e.g. Operating Systems">
+<textarea id="text" rows="10" placeholder="Paste your notes here"></textarea>
+<button id="add">Add notes</button>
+<p id="status"></p>
+
+<script>
+  document.getElementById('add').onclick = async () => {
+    const title = document.getElementById('title').value;
+    const text = document.getElementById('text').value;
+    const status = document.getElementById('status');
+    try {
+      const res = await fetch('/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, text })
+      });
+      const data = await res.json();
+      status.textContent = res.ok
+        ? `Added ${data.added} chunks. Total stored: ${data.total}`
+        : data.error;
+    } catch (err) {
+      status.textContent = 'Could not reach the server.';
+    }
+  };
+</script>
