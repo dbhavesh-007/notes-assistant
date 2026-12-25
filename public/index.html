@@ -54,17 +54,26 @@
     }
   };
 
-  document.getElementById('ask').onclick = async () => {
+    document.getElementById('ask').onclick = async () => {
     const box = document.getElementById('answers');
-    box.textContent = '';
+    box.textContent = 'Thinking...';
     try {
       const { ok, data } = await post('/ask', {
         question: document.getElementById('question').value
       });
+      box.textContent = '';
       if (!ok) { box.textContent = data.error; return; }
-      if (!data.matches.length) {
-        box.textContent = 'No matching notes found. Try different words.';
-        return;
+
+      const answer = document.createElement('div');
+      answer.className = 'match';
+      answer.style.borderLeftColor = '#2563eb';
+      answer.textContent = data.answer || data.notice || '';
+      box.appendChild(answer);
+
+      if (data.matches.length) {
+        const heading = document.createElement('h3');
+        heading.textContent = 'From your notes';
+        box.appendChild(heading);
       }
       data.matches.forEach(m => {
         const div = document.createElement('div');
@@ -78,4 +87,5 @@
       box.textContent = 'Could not reach the server.';
     }
   };
+  
 </script>
