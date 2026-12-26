@@ -59,13 +59,13 @@ You need Node.js 18 or newer and a free API key from https://console.groq.com/ke
 
 ## Known limitations
 
-- Notes are stored in memory, so they are lost when the server restarts.
+-  Notes are saved to a local `data.json` file, so they survive restarts. This suits one user on one machine; a multi-user version would need a database.
 - Retrieval matches exact words, so "deadlocks" may not match "deadlock".
 - The free AI tier has rate limits, and prompts sent to free services may be logged, so avoid private notes.
 
 ## Planned improvements
 
-- Save notes to a database or file so they persist
+- Move notes from a JSON file to a database
 - Word-stem matching and embedding-based search for better retrieval
 - Upload PDFs instead of pasting text
 - Automated tests and a Dockerfile

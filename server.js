@@ -1,11 +1,33 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const app = express();
 
 app.use(express.static('public'));
 app.use(express.json({ limit: '1mb' }));
 
-let chunks = [];
+const DATA_FILE = path.join(__dirname, 'data.json');
+
+function loadChunks() {
+  try {
+    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn('Could not read data.json, starting empty:', err.message);
+    }
+    return [];
+  }
+}
+
+function saveChunks() {
+  const temp = DATA_FILE + '.tmp';
+  fs.writeFileSync(temp, JSON.stringify(chunks, null, 2));
+  fs.renameSync(temp, DATA_FILE);
+}
+
+let chunks = loadChunks();
+console.log(`Loaded ${chunks.length} saved chunks`);
 
 function splitIntoChunks(title, text) {
   const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
@@ -54,8 +76,18 @@ app.get('/health', (req, res) => res.send('Notes assistant is running'));
 app.post('/notes', (req, res) => {
   const { title, text } = req.body;
   if (!title || !text) return res.status(400).json({ error: 'Title and text are required' });
-  const newChunks = splitIntoChunks(title.trim(), text);
+
+  const existing = new Set(chunks.map(c => c.title + '\n' + c.text));
+  const newChunks = splitIntoChunks(title.trim(), text)
+    .filter(c => !existing.has(c.title + '\n' + c.text));
+
   chunks.push(...newChunks);
+  try {
+    saveChunks();
+  } catch (err) {
+    console.error('Could not save notes:', err.message);
+    return res.status(500).json({ error: 'Notes were added but could not be saved to disk' });
+  }
   res.json({ added: newChunks.length, total: chunks.length });
 });
 
